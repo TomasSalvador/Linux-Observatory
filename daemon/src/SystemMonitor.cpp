@@ -3,6 +3,7 @@
 #include <memory>
 #include <iostream>
 #include <expected>
+#include <future>
 
 #include "collectors/ICollector.hpp"
 #include "model/Metric.hpp"
@@ -27,13 +28,24 @@ void SystemMonitor::add_collector(std::unique_ptr<ICollector> collector) {
  * const == nao muda estado.
  */
 std::optional<std::vector<Metric>> SystemMonitor::collect_all() {
-    std::vector<Metric> all_metrics;
+    std::vector<std::future<std::expected<std::vector<Metric>, std::string>>> futures;
 
     for (auto& collector : collectors_) {
-        std::expected<std::vector<Metric>, std::string> metrics = collector->collect();
+        futures.push_back(
+            std::async(std::launch::async, [&collector] {
+                return collector->collect();
+            })
+        );
+    }
+
+    std::vector<Metric> all_metrics;
+    for (size_t i = 0; i < futures.size(); i++)
+    {
+        auto metrics = futures[i].get();
+        
         if (!metrics.has_value())
         {
-            std::string error_message = "Error collecting metrics for " + collector->get_label() + '\n' + metrics.error();
+            std::string error_message = "Error collecting metrics for " + collectors_[i]->get_label() + '\n' + metrics.error();
             logger_.log_error(error_message);
             return std::nullopt;
         }

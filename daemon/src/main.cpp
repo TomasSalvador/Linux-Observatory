@@ -9,7 +9,6 @@
 #include <atomic>
 #include <csignal>
 
-
 #include "model/Metric.hpp"
 #include "collectors/CpuCollector.hpp"
 #include "collectors/MemoryCollector.hpp"
