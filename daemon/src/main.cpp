@@ -15,6 +15,7 @@
 #include "collectors/NetworkCollector.hpp"
 #include "SystemMonitor.hpp"
 #include "Logger.hpp"
+#include "ThreadPool.hpp"
 
 std::atomic<bool> running = true;
 
@@ -35,6 +36,8 @@ int main(int argc, char* argv[])
     std::signal(SIGINT, signal_handler);
     std::signal(SIGTERM, signal_handler);
 
+    ThreadPool thread_pool = ThreadPool(3);
+
     Logger logger = Logger("logs/logs.csv");
     if (!logger.is_open())
     {
@@ -47,7 +50,7 @@ int main(int argc, char* argv[])
     
     std::cout << "Starting System Observer App...\n\n";
 
-    SystemMonitor system_monitor(logger);
+    SystemMonitor system_monitor(logger, thread_pool);
 
     system_monitor.add_collector(std::make_unique<MemoryCollector>(MemoryCollector("/proc/meminfo")));
     system_monitor.add_collector(std::make_unique<CpuCollector>(CpuCollector("/proc/stat")));

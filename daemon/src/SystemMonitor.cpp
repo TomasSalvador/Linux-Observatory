@@ -9,8 +9,9 @@
 #include "model/Metric.hpp"
 #include "SystemMonitor.hpp"
 #include "Logger.hpp"
+#include "ThreadPool.hpp"
 
-SystemMonitor::SystemMonitor(Logger& logger) : logger_(logger) {}
+SystemMonitor::SystemMonitor(Logger& logger, ThreadPool& thread_pool) : logger_(logger), thread_pool_(thread_pool) {}
 
 /**
  * unique_ptr nao permite copias do objeto, ele tem apenas um dono, que neste caso é a instancia da classe SystemMonitor. A unica forma de passar o 
@@ -32,10 +33,10 @@ std::optional<std::vector<Metric>> SystemMonitor::collect_all() {
 
     for (auto& collector : collectors_) {
         futures.push_back(
-            std::async(std::launch::async, [&collector] {
+            thread_pool_.submit_task( [&collector] {
                 return collector->collect();
-            })
-        );
+            }
+        ));
     }
 
     std::vector<Metric> all_metrics;
